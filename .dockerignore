@@ -1,0 +1,8 @@
+node_modules/
+.git/
+data/
+sessions.db
+sessions.db-wal
+sessions.db-shm
+test_captchas/
+.env

@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIU AI Buffet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --surface2: #f0f1f5;
+      --primary: #6366f1;
+      --primary-light: #e0e1ff;
+      --primary-hover: #4f46e5;
+      --accent: #10b981;
+      --accent-light: #d1fae5;
+      --text: #1e1e2e;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --danger: #ef4444;
+      --danger-light: #fee2e2;
+      --border: #e2e4ea;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 4px 12px rgba(0,0,0,0.06);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,0.1);
+      --radius: 12px;
+      --radius-lg: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.15rem; font-weight: 700; color: var(--text);
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #a78bfa);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; color: #fff;
+    }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .session-badge {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; color: var(--text-tertiary);
+      background: var(--surface2); padding: 6px 12px; border-radius: 20px;
+    }
+    .session-badge .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--text-tertiary); transition: background 0.3s;
+    }
+    .session-badge .dot.active { background: var(--accent); }
+    .btn-header {
+      background: var(--primary); color: #fff; border: none;
+      padding: 8px 18px; border-radius: 8px; cursor: pointer;
+      font-size: 0.82rem; font-weight: 600; transition: all 0.15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-header:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: var(--shadow); }
+    .btn-header.outline {
+      background: transparent; color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .btn-header.outline:hover { background: var(--surface2); color: var(--text); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15,15,30,0.3);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      z-index: 200; justify-content: center; align-items: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius-lg);
+      padding: 32px; width: 92%; max-width: 420px;
+      box-shadow: var(--shadow-lg);
+      animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+    }
+    .modal-header .icon {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: var(--primary-light); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+    }
+    .modal-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .modal-header p { font-size: 0.78rem; color: var(--text-tertiary); margin-top: 2px; }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: 0.8rem; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%; padding: 10px 14px;
+      background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: 10px; color: var(--text); font-size: 0.9rem;
+      outline: none; transition: all 0.15s; font-family: inherit;
+    }
+    .field input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px var(--primary-light); }
+    .field input::placeholder { color: var(--text-tertiary); }
+
+    .captcha-row {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .captcha-row input { flex: 1; }
+    .captcha-row img {
+      height: 42px; border-radius: 10px; border: 1.5px solid var(--border);
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .captcha-row img:hover { opacity: 0.7; }
+    .captcha-hint {
+      font-size: 0.72rem; color: var(--text-tertiary); margin-top: 4px;
+    }
+
+    .remember-row {
+      display: flex; align-items: center; gap: 8px; margin: 8px 0 4px;
+    }
+    .remember-row input[type="checkbox"] {
+      width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer;
+    }
+    .remember-row label {
+      font-size: 0.82rem; color: var(--text-secondary); cursor: pointer; user-select: none;
+    }
+
+    .login-error {
+      margin-top: 12px; padding: 10px 14px; background: var(--danger-light);
+      border-radius: 8px; color: var(--danger); font-size: 0.82rem;
+      display: none; font-weight: 500;
+    }
+    .login-error.show { display: block; }
+    .login-spinner {
+      display: none; margin-top: 12px; text-align: center;
+      color: var(--text-tertiary); font-size: 0.82rem;
+    }
+    .login-spinner.show { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+    .spinner-ring {
+      width: 16px; height: 16px; border: 2px solid var(--border);
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-actions .btn-primary {
+      flex: 1; padding: 11px 20px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; cursor: pointer;
+      font-size: 0.88rem; font-weight: 600; transition: all 0.15s; font-family: inherit;
+    }
+    .modal-actions .btn-primary:hover { background: var(--primary-hover); }
+    .modal-actions .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .modal-actions .btn-cancel {
+      padding: 11px 20px; background: var(--surface2); color: var(--text-secondary);
+      border: none; border-radius: 10px; cursor: pointer;
+      font-size: 0.88rem; font-weight: 500; transition: all 0.15s; font-family: inherit;
+    }
+    .modal-actions .btn-cancel:hover { background: var(--border); }
+
+    /* ── Main ── */
+    main {
+      flex: 1; display: flex; flex-direction: column;
+      max-width: 820px; width: 100%; margin: 0 auto; padding: 20px 24px;
+    }
+    .messages {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column;
+      gap: 12px; padding-bottom: 16px;
+    }
+    .msg {
+      max-width: 82%; padding: 12px 16px; border-radius: 14px;
+      font-size: 0.9rem; line-height: 1.75; word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end; background: var(--primary); color: #fff;
+      border-bottom-right-radius: 4px; box-shadow: var(--shadow-sm);
+      white-space: pre-wrap;
+    }
+    .msg.ai {
+      align-self: flex-start; background: var(--surface);
+      border: 1px solid var(--border); border-bottom-left-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .msg.ai .label {
+      font-size: 0.7rem; color: var(--primary); margin-bottom: 4px;
+      font-weight: 600; letter-spacing: 0.02em;
+    }
+    /* Markdown content inside AI messages */
+    .msg.ai .md-content p { margin: 0.4em 0; }
+    .msg.ai .md-content ul, .msg.ai .md-content ol { margin: 0.4em 0; padding-left: 1.4em; }
+    .msg.ai .md-content li { margin: 0.2em 0; }
+    .msg.ai .md-content h1, .msg.ai .md-content h2, .msg.ai .md-content h3 {
+      margin: 0.6em 0 0.3em; font-weight: 700;
+    }
+    .msg.ai .md-content h1 { font-size: 1.1em; }
+    .msg.ai .md-content h2 { font-size: 1.0em; }
+    .msg.ai .md-content h3 { font-size: 0.95em; }
+    .msg.ai .md-content code {
+      background: var(--surface2); padding: 2px 6px; border-radius: 4px;
+      font-size: 0.84em; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      color: var(--primary-hover);
+    }
+    .msg.ai .md-content pre {
+      background: #1e1e2e; color: #cdd6f4; border-radius: 10px;
+      padding: 16px; margin: 8px 0; overflow-x: auto;
+      font-size: 0.82rem; line-height: 1.6;
+      position: relative;
+    }
+    .msg.ai .md-content pre code {
+      background: none; padding: 0; color: inherit;
+      font-size: inherit; border-radius: 0;
+    }
+    .msg.ai .md-content blockquote {
+      border-left: 3px solid var(--primary-light); padding: 4px 12px;
+      margin: 8px 0; color: var(--text-secondary);
+    }
+    .msg.ai .md-content table {
+      border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 0.85em;
+    }
+    .msg.ai .md-content th, .msg.ai .md-content td {
+      border: 1px solid var(--border); padding: 6px 10px; text-align: left;
+    }
+    .msg.ai .md-content th { background: var(--surface2); font-weight: 600; }
+    .msg.ai .md-content strong { font-weight: 600; }
+    .msg.ai .md-content a { color: var(--primary); text-decoration: underline; }
+    /* Copy button on code blocks */
+    .code-block-wrapper { position: relative; }
+    .code-block-wrapper .copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(255,255,255,0.12); color: #cdd6f4; border: none;
+      padding: 4px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 0.72rem; font-family: inherit; transition: background 0.15s;
+    }
+    .code-block-wrapper .copy-btn:hover { background: rgba(255,255,255,0.22); }
+    .msg.system {
+      align-self: center; background: transparent; color: var(--text-tertiary);
+      font-size: 0.8rem; text-align: center; padding: 6px 12px;
+    }
+    .msg.error {
+      align-self: center; background: var(--danger-light);
+      color: var(--danger); font-size: 0.82rem; text-align: center;
+      border-radius: 10px;
+    }
+
+    .typing {
+      display: none; align-self: flex-start; padding: 14px 18px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; border-bottom-left-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .typing.show { display: flex; gap: 5px; align-items: center; }
+    .typing span {
+      width: 7px; height: 7px; background: var(--text-tertiary);
+      border-radius: 50%; animation: bounce 1.4s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    /* ── Input Bar ── */
+    .input-bar {
+      display: flex; gap: 10px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .input-bar textarea {
+      flex: 1; padding: 12px 16px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      font-size: 0.9rem; font-family: inherit;
+      resize: none; outline: none; min-height: 48px; max-height: 180px;
+      transition: all 0.15s;
+    }
+    .input-bar textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+    .input-bar textarea::placeholder { color: var(--text-tertiary); }
+    .btn-send {
+      background: var(--primary); color: #fff; border: none;
+      width: 48px; border-radius: var(--radius); cursor: pointer;
+      font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .btn-send:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-send:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+    .btn-send svg { width: 20px; height: 20px; fill: currentColor; }
+
+    /* ── Welcome ── */
+    .welcome {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; gap: 16px;
+    }
+    .welcome-icon {
+      width: 72px; height: 72px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--primary-light), #ddd6fe);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+    }
+    .welcome h2 { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+    .welcome p { color: var(--text-secondary); font-size: 0.88rem; max-width: 380px; line-height: 1.7; }
+    .welcome .btn-start {
+      margin-top: 8px; padding: 10px 28px;
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 10px; cursor: pointer; font-size: 0.88rem;
+      font-weight: 600; transition: all 0.15s; font-family: inherit;
+    }
+    .welcome .btn-start:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: var(--shadow); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <a class="logo" href="/">
+      <div class="logo-icon">🍽</div>
+      <span>NIU AI Buffet</span>
+    </a>
+    <div class="header-right">
+      <div class="session-badge" id="sessionBadge">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">未登入</span>
+      </div>
+      <button class="btn-header" id="btnAuth" onclick="startLogin()">登入</button>
+    </div>
+  </header>
+
+  <!-- Login Modal -->
+  <div class="modal-overlay" id="loginModal" onclick="event.target===this && closeLogin()">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="icon">🎓</div>
+        <div>
+          <h2>登入 Moodle</h2>
+          <p>使用你的宜蘭大學帳號</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="inputUser">帳號（學號）</label>
+        <input type="text" id="inputUser" placeholder="b1234567" autocomplete="username" />
+      </div>
+
+      <div class="field">
+        <label for="inputPass">密碼</label>
+        <input type="password" id="inputPass" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+
+      <div class="field" id="captchaField" style="display:none">
+        <label>驗證碼</label>
+        <div class="captcha-row">
+          <input type="text" id="inputCaptcha" placeholder="輸入驗證碼" maxlength="5" autocomplete="off" />
+          <img id="captchaImg" title="點擊重新產生" onclick="refreshCaptcha()" alt="captcha" />
+        </div>
+        <div class="captcha-hint">看不清楚？點擊圖片重新產生</div>
+      </div>
+
+      <div class="remember-row">
+        <input type="checkbox" id="rememberMe" />
+        <label for="rememberMe">記住帳號密碼</label>
+      </div>
+
+      <div class="remember-row" style="margin-top: 0;">
+        <input type="checkbox" id="manualCaptcha" onchange="toggleManualCaptcha()" />
+        <label for="manualCaptcha">手動輸入驗證碼</label>
+      </div>
+
+      <div class="login-error" id="loginError"></div>
+      <div class="login-spinner" id="loginSpinner">
+        <div class="spinner-ring"></div>
+        <span>登入中...</span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeLogin()">取消</button>
+        <button class="btn-primary" id="btnLogin" onclick="submitLogin()" disabled>登入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main>
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">✨</div>
+        <h2>宜蘭大學 AI 助手</h2>
+        <p>登入你的 Moodle 帳號後，就可以開始向 AI 提問任何問題。</p>
+        <button class="btn-start" onclick="startLogin()">開始使用</button>
+      </div>
+    </div>
+
+    <div class="typing" id="typing"><span></span><span></span><span></span></div>
+
+    <div class="input-bar">
+      <textarea id="promptInput" placeholder="輸入你的問題⋯⋯" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="btn-send" id="btnSend" onclick="sendMessage()" disabled>
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <script>
+    /* ══════════════════════════════════════
+       State
+    ══════════════════════════════════════ */
+    let authToken = localStorage.getItem('niu_token') || '';
+    let isLoading = false;
+    let initToken = '';
+    let manualMode = false;
+
+    /* ── Saved credentials (stored in localStorage) ── */
+    function saveCredentials(u, p) {
+      localStorage.setItem('niu_user', btoa(encodeURIComponent(u)));
+      localStorage.setItem('niu_pass', btoa(encodeURIComponent(p)));
+    }
+    function loadCredentials() {
+      try {
+        const u = decodeURIComponent(atob(localStorage.getItem('niu_user') || ''));
+        const p = decodeURIComponent(atob(localStorage.getItem('niu_pass') || ''));
+        return { u, p };
+      } catch { return { u: '', p: '' }; }
+    }
+    function clearCredentials() {
+      localStorage.removeItem('niu_user');
+      localStorage.removeItem('niu_pass');
+    }
+    function hasSavedCredentials() {
+      return !!(localStorage.getItem('niu_user') && localStorage.getItem('niu_pass'));
+    }
+
+    /* ══════════════════════════════════════
+       Init
+    ══════════════════════════════════════ */
+    window.addEventListener('DOMContentLoaded', () => {
+      if (authToken) checkSession();
+    });
+
+    /* ══════════════════════════════════════
+       Manual captcha toggle
+    ══════════════════════════════════════ */
+    function toggleManualCaptcha() {
+      manualMode = document.getElementById('manualCaptcha').checked;
+      const captchaField = document.getElementById('captchaField');
+      if (manualMode) {
+        captchaField.style.display = 'block';
+        loadCaptcha();
+      } else {
+        captchaField.style.display = 'none';
+      }
+    }
+
+    /* ══════════════════════════════════════
+       Login Flow
+    ══════════════════════════════════════ */
+    async function startLogin() {
+      const modal = document.getElementById('loginModal');
+      const err = document.getElementById('loginError');
+      const spinner = document.getElementById('loginSpinner');
+      const captchaField = document.getElementById('captchaField');
+
+      err.classList.remove('show');
+      spinner.classList.remove('show');
+      captchaField.style.display = 'none';
+      document.getElementById('inputCaptcha').value = '';
+      document.getElementById('manualCaptcha').checked = false;
+      manualMode = false;
+      document.getElementById('btnLogin').disabled = false;
+
+      // Restore saved credentials
+      const saved = loadCredentials();
+      document.getElementById('inputUser').value = saved.u;
+      document.getElementById('inputPass').value = saved.p;
+      document.getElementById('rememberMe').checked = hasSavedCredentials();
+
+      modal.classList.add('open');
+
+      // Focus appropriate field
+      if (saved.u && saved.p) {
+        // Ready to go — just click login
+        document.getElementById('btnLogin').focus();
+      } else if (saved.u) {
+        document.getElementById('inputPass').focus();
+      } else {
+        document.getElementById('inputUser').focus();
+      }
+    }
+
+    async function loadCaptcha() {
+      const spinner = document.getElementById('loginSpinner');
+      spinner.querySelector('span').textContent = '載入驗證碼...';
+      spinner.classList.add('show');
+
+      try {
+        const res = await fetch('/api/login/init', { method: 'POST' });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        initToken = data.token;
+        document.getElementById('captchaImg').src = data.captchaImage;
+        document.getElementById('captchaField').style.display = 'block';
+        document.getElementById('btnLogin').disabled = false;
+        spinner.classList.remove('show');
+      } catch (e) {
+        spinner.querySelector('span').textContent = '無法載入驗證碼：' + e.message;
+      }
+    }
+
+    async function refreshCaptcha() {
+      document.getElementById('inputCaptcha').value = '';
+      await loadCaptcha();
+      document.getElementById('inputCaptcha').focus();
+    }
+
+    function closeLogin() {
+      document.getElementById('loginModal').classList.remove('open');
+    }
+
+    async function submitLogin() {
+      const username = document.getElementById('inputUser').value.trim();
+      const password = document.getElementById('inputPass').value;
+      const remember = document.getElementById('rememberMe').checked;
+      const err = document.getElementById('loginError');
+      const spinner = document.getElementById('loginSpinner');
+      const btnLogin = document.getElementById('btnLogin');
+
+      if (!username || !password) {
+        err.textContent = '請填寫帳號和密碼';
+        err.classList.add('show');
+        return;
+      }
+
+      // Manual captcha mode
+      if (manualMode) {
+        const captcha = document.getElementById('inputCaptcha').value.trim();
+        if (!captcha) {
+          err.textContent = '請填寫驗證碼';
+          err.classList.add('show');
+          return;
+        }
+        return submitManualLogin(username, password, captcha, remember);
+      }
+
+      // Auto mode — let server handle captcha
+      err.classList.remove('show');
+      spinner.querySelector('span').textContent = '自動辨識驗證碼登入中...';
+      spinner.classList.add('show');
+      btnLogin.disabled = true;
+
+      try {
+        const res = await fetch('/api/login/auto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          // If server suggests fallback to manual
+          if (data.fallbackManual) {
+            err.textContent = data.error + '（已切換為手動模式）';
+            err.classList.add('show');
+            spinner.classList.remove('show');
+            document.getElementById('manualCaptcha').checked = true;
+            manualMode = true;
+            await loadCaptcha();
+            btnLogin.disabled = false;
+            return;
+          }
+          err.textContent = data.error || '登入失敗';
+          err.classList.add('show');
+          spinner.classList.remove('show');
+          btnLogin.disabled = false;
+          return;
+        }
+
+        loginSuccess(data, username, password, remember);
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.add('show');
+        spinner.classList.remove('show');
+        btnLogin.disabled = false;
+      }
+    }
+
+    async function submitManualLogin(username, password, captcha, remember) {
+      const err = document.getElementById('loginError');
+      const spinner = document.getElementById('loginSpinner');
+      const btnLogin = document.getElementById('btnLogin');
+
+      err.classList.remove('show');
+      spinner.querySelector('span').textContent = '登入中...';
+      spinner.classList.add('show');
+      btnLogin.disabled = true;
+
+      try {
+        const res = await fetch('/api/login/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: initToken, username, password, captcha }),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          err.textContent = data.error || '登入失敗';
+          err.classList.add('show');
+          spinner.classList.remove('show');
+          await loadCaptcha();
+          return;
+        }
+
+        // In manual mode, token is initToken
+        data.token = initToken;
+        loginSuccess(data, username, password, remember);
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.add('show');
+        spinner.classList.remove('show');
+      }
+    }
+
+    function loginSuccess(data, username, password, remember) {
+      const spinner = document.getElementById('loginSpinner');
+      spinner.classList.remove('show');
+
+      if (remember) {
+        saveCredentials(username, password);
+      } else {
+        clearCredentials();
+      }
+
+      authToken = data.token;
+      localStorage.setItem('niu_token', authToken);
+      setStatus(data.displayName, true);
+      document.getElementById('btnSend').disabled = false;
+      document.getElementById('btnAuth').textContent = '登出';
+      document.getElementById('btnAuth').className = 'btn-header outline';
+      document.getElementById('btnAuth').onclick = logout;
+      document.getElementById('welcome')?.remove();
+      const attemptsInfo = data.attempts ? ` (驗證碼辨識第 ${data.attempts} 次成功)` : '';
+      addMessage('system', `歡迎，${data.displayName}！有什麼我可以幫你的嗎？${attemptsInfo}`);
+      closeLogin();
+      document.getElementById('promptInput').focus();
+    }
+
+    async function logout() {
+      if (authToken) {
+        fetch('/api/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: authToken }),
+        });
+      }
+      authToken = '';
+      localStorage.removeItem('niu_token');
+      setStatus('未登入', false);
+      document.getElementById('btnSend').disabled = true;
+      document.getElementById('btnAuth').textContent = '登入';
+      document.getElementById('btnAuth').className = 'btn-header';
+      document.getElementById('btnAuth').onclick = startLogin;
+      addMessage('system', '已登出。');
+    }
+
+    async function checkSession() {
+      setStatus('驗證中...', false);
+      try {
+        const res = await fetch('/api/session/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: authToken }),
+        });
+        const data = await res.json();
+        if (data.valid) {
+          const mins = Math.floor(data.timeremaining / 60);
+          setStatus(`已連線（${mins} 分鐘）`, true);
+          document.getElementById('btnSend').disabled = false;
+          document.getElementById('btnAuth').textContent = '登出';
+          document.getElementById('btnAuth').className = 'btn-header outline';
+          document.getElementById('btnAuth').onclick = logout;
+          document.getElementById('welcome')?.remove();
+        } else {
+          authToken = '';
+          localStorage.removeItem('niu_token');
+          setStatus('Session 已過期', false);
+        }
+      } catch {
+        setStatus('連線失敗', false);
+      }
+    }
+
+    function setStatus(text, active) {
+      document.getElementById('statusText').textContent = text;
+      document.getElementById('statusDot').className = 'dot' + (active ? ' active' : '');
+    }
+
+    /* ══════════════════════════════════════
+       Chat
+    ══════════════════════════════════════ */
+    function handleKey(e) {
+      // 注音/日文等輸入法 composing 中按 Enter 是選字，不應送出
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
+    }
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('promptInput');
+      const text = input.value.trim();
+      if (!text || isLoading || !authToken) return;
+
+      document.getElementById('welcome')?.remove();
+      addMessage('user', text);
+      input.value = '';
+      input.style.height = 'auto';
+
+      isLoading = true;
+      document.getElementById('btnSend').disabled = true;
+      document.getElementById('typing').classList.add('show');
+      scrollBottom();
+
+      try {
+        const res = await fetch('/api/ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: authToken, prompttext: text }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          addMessage('ai', data.content);
+        } else {
+          addMessage('error', `${data.error}${data.detail ? '：' + data.detail : ''}`);
+          if (data.errorcode === 'servicerequireslogin') {
+            setStatus('Session 已過期', false);
+            document.getElementById('btnAuth').textContent = '登入';
+            document.getElementById('btnAuth').className = 'btn-header';
+            document.getElementById('btnAuth').onclick = startLogin;
+            addMessage('system', '請重新登入。');
+          }
+        }
+      } catch (e) {
+        addMessage('error', '請求失敗：' + e.message);
+      } finally {
+        isLoading = false;
+        document.getElementById('btnSend').disabled = false;
+        document.getElementById('typing').classList.remove('show');
+      }
+    }
+
+    function addMessage(type, text) {
+      const container = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      if (type === 'ai') {
+        const raw = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+        const rendered = DOMPurify.sanitize(marked.parse(raw));
+        div.innerHTML = `<div class="label">AI 助手</div><div class="md-content">${rendered}</div>`;
+        // Add copy buttons to all code blocks
+        div.querySelectorAll('pre').forEach(pre => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'code-block-wrapper';
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(pre);
+          const btn = document.createElement('button');
+          btn.className = 'copy-btn';
+          btn.textContent = '複製';
+          btn.onclick = () => {
+            const code = pre.querySelector('code')?.textContent || pre.textContent;
+            navigator.clipboard.writeText(code).then(() => {
+              btn.textContent = '已複製 ✓';
+              setTimeout(() => btn.textContent = '複製', 1500);
+            });
+          };
+          wrapper.appendChild(btn);
+        });
+      } else {
+        div.textContent = text;
+      }
+      container.appendChild(div);
+      scrollBottom();
+    }
+
+    function scrollBottom() {
+      const el = document.getElementById('messages');
+      requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    }
+
+    // Enter to submit in form fields
+    for (const id of ['inputUser', 'inputPass', 'inputCaptcha']) {
+      document.getElementById(id)?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); submitLogin(); }
+      });
+    }
+  </script>
+</body>
+</html>

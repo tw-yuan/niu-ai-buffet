@@ -1,0 +1,6 @@
+node_modules/
+.env
+sessions.db
+sessions.db-wal
+sessions.db-shm
+test_captchas/
